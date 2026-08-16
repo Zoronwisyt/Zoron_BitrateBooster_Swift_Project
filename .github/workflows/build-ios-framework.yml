@@ -25,7 +25,10 @@ jobs:
           
           SDK_PATH=$(xcrun --sdk iphoneos --show-sdk-path)
           
-          # 1. Compile iOS arm64 dynamic framework
+          # 1. Compile the C Constructor file
+          clang -c Sources/ZoronBitrateBooster/ZoronEntry.c -target arm64-apple-ios15.0 -isysroot $SDK_PATH -o build/ZoronEntry.o
+
+          # 2. Compile iOS arm64 dynamic framework (Linking the C Constructor object file)
           swiftc -target arm64-apple-ios15.0 \
             -sdk $SDK_PATH \
             -emit-library \
@@ -33,6 +36,7 @@ jobs:
             -module-name ZoronBitrateBooster \
             -O \
             $SWIFT_FILES \
+            build/ZoronEntry.o \
             -o build/ZoronBitrateBooster.framework/ZoronBitrateBooster
             
           # Generate Info.plist for the framework
@@ -63,7 +67,7 @@ jobs:
           </plist>
           EOF
 
-          # 2. Also output standalone .dylib
+          # 3. Also output standalone .dylib
           cp build/ZoronBitrateBooster.framework/ZoronBitrateBooster build/dylib/ZoronBitrateBooster.dylib
 
       - name: Package Artifacts
