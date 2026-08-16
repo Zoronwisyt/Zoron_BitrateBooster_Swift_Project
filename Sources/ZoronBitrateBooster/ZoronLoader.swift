@@ -1,8 +1,7 @@
 import UIKit
 
 /**
- * ZoronLoader - Auto-initializing entrypoint hook for Zoron Bitrate Booster & GUI Overlay
- * Runs automatically upon dynamic library / framework load.
+ * ZoronLoader - Auto-initializing entrypoint hook
  */
 public final class ZoronLoader: NSObject {
 
@@ -12,36 +11,43 @@ public final class ZoronLoader: NSObject {
         return instance
     }()
 
+    private var retryTimer: Timer?
+
     private override init() {
         super.init()
     }
 
     private func setup() {
-        // Enable AVFoundation Method Swizzling
+        // Enable Swizzling immediately
         ZoronBitrateSwizzler.enableBooster()
         
-        // Listen for App Active notification to display the floating GUI badge
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(appDidBecomeActive),
-            name: UIApplication.didBecomeActiveNotification,
-            object: nil
-        )
-        
-        // Initial delayed display attempt
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
-            ZoronOverlayWindow.shared.present()
+        // Start an aggressive timer to ensure the UI shows up
+        DispatchQueue.main.async {
+            self.retryTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] timer in
+                let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+                let activeScene = scenes.first(where: { $0.activationState == .foregroundActive }) ?? scenes.first
+                
+                if let scene = activeScene {
+                    // We found the screen! Show the button and stop the timer.
+                    ZoronOverlayWindow.shared.present(in: scene)
+                    self?.showSuccessAlert(in: scene)
+                    timer.invalidate()
+                }
+            }
         }
     }
     
-    @objc private func appDidBecomeActive() {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-            ZoronOverlayWindow.shared.present()
+    private func showSuccessAlert(in scene: UIWindowScene) {
+        if let root = scene.windows.first(where: { $0.isKeyWindow })?.rootViewController {
+            let alert = UIAlertController(title: "✅ Zoron Booster Active", message: "The H.264 / H.265 bitrate booster has been successfully injected into Alight Motion!", preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "Let's Go!", style: .default))
+            root.present(alert, animated: true)
         }
     }
 }
 
-// Global constructor trigger: runs automatically as soon as framework or dylib binary is loaded
-private let _autoInitTrigger: Void = {
+// C-Bridge function that gets called by the C Constructor
+@_cdecl("zoron_swift_entry")
+public func zoron_swift_entry() {
     _ = ZoronLoader.shared
-}()
+}

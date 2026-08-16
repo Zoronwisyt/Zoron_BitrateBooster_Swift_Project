@@ -1,9 +1,5 @@
 import UIKit
 
-/**
- * ZoronOverlayWindow - Draggable Floating Badge Window for Bitrate Booster GUI
- * Configured with dynamic UIWindowScene binding, Alert+1000 priority, and touch pass-through.
- */
 public class ZoronOverlayWindow: UIWindow {
 
     public static let shared = ZoronOverlayWindow()
@@ -41,21 +37,18 @@ public class ZoronOverlayWindow: UIWindow {
         floatingButton.layer.borderWidth = 2.0
         floatingButton.layer.borderColor = UIColor(red: 0.05, green: 0.85, blue: 0.5, alpha: 0.9).cgColor
 
-        // Neon Glow Shadow
         floatingButton.layer.shadowColor = UIColor(red: 0.05, green: 0.85, blue: 0.5, alpha: 1.0).cgColor
         floatingButton.layer.shadowOffset = .zero
         floatingButton.layer.shadowRadius = 12
         floatingButton.layer.shadowOpacity = 0.85
         floatingButton.layer.masksToBounds = false
 
-        // Title
         floatingButton.setTitle("⚡4K", for: .normal)
         floatingButton.setTitleColor(UIColor(red: 0.2, green: 1.0, blue: 0.6, alpha: 1.0), for: .normal)
         floatingButton.titleLabel?.font = UIFont.systemFont(ofSize: 15, weight: .black)
 
         floatingButton.addTarget(self, action: #selector(toggleMenu), for: .touchUpInside)
 
-        // Draggable Gesture
         let panGesture = UIPanGestureRecognizer(target: self, action: #selector(handlePan(_:)))
         floatingButton.addGestureRecognizer(panGesture)
 
@@ -84,7 +77,6 @@ public class ZoronOverlayWindow: UIWindow {
         guard let rootVC = self.rootViewController else { return }
 
         if let existing = guiVC {
-            // Dismiss
             UIView.animate(withDuration: 0.25, animations: {
                 existing.view.alpha = 0.0
                 existing.view.transform = CGAffineTransform(scaleX: 0.85, y: 0.85)
@@ -94,7 +86,6 @@ public class ZoronOverlayWindow: UIWindow {
                 self.guiVC = nil
             }
         } else {
-            // Present
             let vc = ZoronBitrateGUIViewController()
             rootVC.addChild(vc)
             vc.view.frame = rootVC.view.bounds
@@ -111,19 +102,11 @@ public class ZoronOverlayWindow: UIWindow {
         }
     }
 
-    public func present() {
+    public func present(in scene: UIWindowScene) {
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }
-
-            // Attach to active foreground UIWindowScene in iOS 15/16/17/18
-            let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-            let activeScene = scenes.first(where: { $0.activationState == .foregroundActive }) ?? scenes.first
-
-            if let scene = activeScene {
-                self.windowScene = scene
-                self.frame = scene.coordinateSpace.bounds
-            }
-
+            self.windowScene = scene
+            self.frame = scene.coordinateSpace.bounds
             self.isHidden = false
             self.makeKeyAndVisible()
 
